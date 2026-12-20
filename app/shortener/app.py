@@ -117,10 +117,12 @@ def redirect(code: str):
     if cached is not None:
         return RedirectResponse(url=cached, status_code=302)
 
-    with _db_connect("DB_READ_HOST") as conn:
-        with conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor) as cur:
-            cur.execute("SELECT destination_url FROM links WHERE code = %s", (code,))
-            row = cur.fetchone()
+    with (
+        _db_connect("DB_READ_HOST") as conn,
+        conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor) as cur,
+    ):
+        cur.execute("SELECT destination_url FROM links WHERE code = %s", (code,))
+        row = cur.fetchone()
 
     if row is None:
         raise HTTPException(status_code=404, detail=f"no link for code '{code}'")
